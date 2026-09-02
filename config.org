@@ -1,7 +1,7 @@
 #+TITLE: Zeromacs Literate Config
 #+STARTUP: fold
 #+PROPERTY: header-args:emacs-lisp :tangle yes
-#+LAST_UPDATED: [2026-08-11 Tue 11:48]
+#+LAST_UPDATED: [2026-09-02 Wed 08:19]
 
 * Introduction
 
@@ -60,6 +60,11 @@ Add that to your =~/.config/emacs/init.el= and put this file as =~/.config/emacs
 
 #+begin_src emacs-lisp :tangle no
 ;;; init.el --- Entry file for emacs config -*- lexical-binding: t; -*-
+
+;; Load Emacs 31 newcomer preset
+;; Sane defaults for 2026
+(load-theme 'newcomers-presets)
+
 (org-babel-load-file
  (expand-file-name "config.org" user-emacs-directory))
 #+end_src
@@ -178,6 +183,8 @@ Enable recent files
 Save minibuffer history so it is available when you restart Emacs, it will be used for ranking the auto suggestions when we will setup minibuffer enhancements.
 
 #+begin_src emacs-lisp
+(setopt history-length 500)
+(setopt savehist-ignored-variables '(command-history))
 (savehist-mode 1)
 #+end_src
 
@@ -811,7 +818,19 @@ Corfu is a package for buffer completion.
 Emacs has built-in support for in-buffer completion previews (inlay suggestions). Enable it with
 
 #+BEGIN_SRC emacs-lisp
-(global-completion-preview-mode 1)
+  (use-package completion-preview
+    :ensure nil
+    :demand t
+    :bind
+    (:map completion-preview-active-mode-map
+     ("M-i" . completion-preview-insert-word)
+     ("M-n" . completion-preview-next-candidate)
+     ("M-p" . completion-preview-previous-candidate)
+     ("M-<return>" . completion-preview-insert)
+     ("<tab>" . completion-preview-complete))
+    :config
+    (setq completion-preview-minimum-symbol-length 2)
+    (global-completion-preview-mode 1))
 #+END_SRC
 
 ** Embark
@@ -1168,9 +1187,10 @@ Dirvish over tramp. This will be a really annoying experience if a Yubikey based
 ** Direnv
 
 #+begin_src emacs-lisp :tangle yes
-(use-package direnv
-  :config
-  (direnv-mode))
+  (use-package direnv
+    :config
+    (add-to-list 'warning-suppress-types '(direnv))
+    (direnv-mode))
 #+end_src
 
 ** Keycast mode
