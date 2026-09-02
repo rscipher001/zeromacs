@@ -1,7 +1,7 @@
 #+TITLE: Zeromacs Literate Config
 #+STARTUP: fold
 #+PROPERTY: header-args:emacs-lisp :tangle yes
-#+LAST_UPDATED: [2026-09-02 Wed 08:19]
+#+LAST_UPDATED: [2026-09-02 Wed 10:09]
 
 * Introduction
 
@@ -353,42 +353,42 @@ Think of this like ligatures but on steroids. Note that =prettify-symbols-alist=
 
 #+begin_src emacs-lisp :tangle yes
 (setopt prettify-symbols-unprettify-at-point t)
-(setq-default prettify-symbols-alist '(
-  ("==" . "≡")
-  ("===" . "≣")
-  ("!=" . "≠")
-  ("!==" . "≢")
-  (">=" . "≥")
-  ("<=" . "≤")
-  ("->" . "-->")
-  ("<-" . "←")
-  ("<->" . "↔")
-  ("<=>" . "⇔")
-  ("->>" . "↠")
-  ("<<-" . "↞")
-  ("~>" . "↝")
-  ("|>" . "▷")
-  ("<|" . "◁")
-  ("map" . "↦")
-  ("lambda" . "λ")
-  ("alpha" . "α")
-  ("beta" . "β")
-  ("gamma" . "γ")
-  ("delta" . "δ")
-  ("pi" . "π")
-  ("sum" . "∑")
-  ("..." . "…")
-  ("::" . "∷")
-  (">>" . "»")
-  ("<<" . "«")
-  ("sqrt" . "√")
-  ("integral" . "∫")
-  ("forall" . "∀")
-  ("exists" . "∃")
-  (";;" . "#")))
 
-(add-hook 'prog-mode-hook #'prettify-symbols-mode)
-(add-hook 'text-mode-hook #'prettify-symbols-mode)
+(defconst my/prettify-symbols-operators
+  '(("==" . "≡")
+    ("===" . "≣")
+    ("!=" . "≠")
+    ("!==" . "≢")
+    (">=" . "≥")
+    ("<=" . "≤")
+    ("->" . "→")
+    ("<-" . "←")
+    ("<->" . "↔")
+    ("<=>" . "⇔")
+    ("->>" . "↠")
+    ("<<-" . "↞")
+    ("~>" . "↝")
+    ("|>" . "▷")
+    ("<|" . "◁")
+    ("..." . "…")
+    ("::" . "∷")
+    (">>" . "»")
+    ("<<" . "«"))
+  "Operator substitutions for `prettify-symbols-mode'.
+Operators only.  Word-shaped entries would fire on ordinary prose and on
+identifiers that merely happen to spell a Greek letter.")
+
+(defun my/prettify-symbols-setup ()
+  "Add `my/prettify-symbols-operators' to the mode's own list and enable the mode.
+Major modes such as `js-mode' and `emacs-lisp-mode' assign
+`prettify-symbols-alist' buffer-locally, discarding any default value, so
+append to whatever they installed rather than setting a default.  Both steps
+happen here so the result does not depend on hook ordering."
+  (setq-local prettify-symbols-alist
+              (append my/prettify-symbols-operators prettify-symbols-alist))
+  (prettify-symbols-mode 1))
+
+(add-hook 'prog-mode-hook #'my/prettify-symbols-setup)
 #+end_src
 
 ** Backup files
@@ -1337,9 +1337,11 @@ Custom functions to encrypt and decrypt age files
 New and experimental markdown mode
 
 #+begin_src emacs-lisp :tangle yes
-(use-package markdown-ts-mode
-  :ensure nil
-  :defer t)
+  (use-package markdown-ts-mode
+    :ensure nil
+    :mode ("\\.md\\'" "\\.mdx\\'" "\\.markdown\\'")
+    :config
+    (require 'markdown-ts-mode-x))
 #+end_src
 
 ** Themes
