@@ -1,7 +1,7 @@
 #+TITLE: Zeromacs Literate Config
 #+STARTUP: fold
 #+PROPERTY: header-args:emacs-lisp :tangle yes
-#+LAST_UPDATED: [2026-09-02 Wed 10:09]
+#+LAST_UPDATED: [2026-09-03 Thu 18:04]
 
 * Introduction
 
@@ -63,7 +63,8 @@ Add that to your =~/.config/emacs/init.el= and put this file as =~/.config/emacs
 
 ;; Load Emacs 31 newcomer preset
 ;; Sane defaults for 2026
-(load-theme 'newcomers-presets)
+;; Can be annoying on existing setup
+;; (load-theme 'newcomers-presets)
 
 (org-babel-load-file
  (expand-file-name "config.org" user-emacs-directory))
@@ -932,6 +933,9 @@ The nick doubles as the SASL account name, and the server and port are needed ag
   ;; Show new buffers in the current window instead of a split.
   (erc-interactive-display 'buffer)
 
+  ;; Don't show join, part, and quit notices in channel buffers.
+  (erc-hide-list '("JOIN" "PART" "QUIT"))
+
   ;; Emphasize buttonized text in notices.
   :custom-face
   (erc-notice-face ((t (:slant italic :weight unspecified))))
@@ -1362,6 +1366,10 @@ We will use elfeed for RSS feed
         "https://joshblais.com/index.xml"
         "https://karthinks.com/index.xml"
         "https://systemcrafters.net/rss/news.xml"
+        "https://release.gnome.org/atom.xml"
+        "https://nixos.org/blog/announcements-rss.xml"
+        "https://immich.app/blog/feed.xml"
+        "https://blog.podman.io/feed"
     )))
 #+end_src
 
