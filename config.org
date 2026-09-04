@@ -1551,6 +1551,51 @@ You can use =M-S-x= to search for options that only applies to current major mod
 
 =ibuffer= is a command that shows a list of all buffers, it is interactive so you can mark the buffers with =d= and delete the marked buffers with =x=, really useful for closing a bunch of buffers at once. If you have menu-bar enabled, you can see all the options in the *Menu* > *Operate*
 
+Improvements made here:
+
+- =C-x C-b= opens =ibuffer= instead of the plain =list-buffers=.
+- =ibuffer-formats=: by default the buffer name column is only 18 characters wide and longer names get trimmed with =…=. Widen it to 40 so long buffer names are readable. The second format (toggled with =`= in ibuffer) is kept as the default.
+- =ibuffer-human-readable-size=: show sizes as =12k= or =1.2M= instead of raw byte counts.
+- =ibuffer-expert=: don't ask for confirmation when killing marked buffers with =x=.
+- =ibuffer-display-summary=: drop the totals line at the bottom.
+- =ibuffer-auto-mode=: refresh the list automatically when buffers are created or killed.
+- =ibuffer-saved-filter-groups=: group buffers by what they are (config, org, magit, dired, IRC, terminals, help, code, special). The IRC group catches every ERC buffer, since server, channel and query buffers all use =erc-mode=, plus anything whose name starts with =#=, which is how channel buffers are named. Empty groups are hidden. Press =TAB= to jump between groups and =/ /= to remove the grouping for the current session.
+
+#+begin_src emacs-lisp :tangle yes
+(use-package ibuffer
+  :bind ("C-x C-b" . ibuffer)
+  :hook ((ibuffer-mode . ibuffer-auto-mode)
+         (ibuffer-mode . (lambda () (ibuffer-switch-to-saved-filter-groups "default"))))
+  :custom
+  (ibuffer-formats
+   '((mark modified read-only locked " "
+           (name 40 40 :left :elide)
+           " " (size 9 -1 :right)
+           " " (mode 16 16 :left :elide)
+           " " filename-and-process)
+     (mark " " (name 16 -1) " " filename)))
+  (ibuffer-human-readable-size t)
+  (ibuffer-expert t)
+  (ibuffer-display-summary nil)
+  (ibuffer-show-empty-filter-groups nil)
+  (ibuffer-saved-filter-groups
+   `(("default"
+      ("Emacs config" (filename . ,(regexp-quote (expand-file-name user-emacs-directory))))
+      ("Org" (or (derived-mode . org-mode) (derived-mode . org-agenda-mode)))
+      ("Magit" (name . "^magit"))
+      ("Dired" (derived-mode . dired-mode))
+      ("IRC" (or (derived-mode . erc-mode) (name . "^#")))
+      ("Terminals" (or (derived-mode . vterm-mode)
+                       (derived-mode . eshell-mode)
+                       (derived-mode . shell-mode)))
+      ("Help" (or (derived-mode . help-mode)
+                  (derived-mode . helpful-mode)
+                  (derived-mode . Info-mode)))
+      ("Special" (starred-name))
+      ("Code" (derived-mode . prog-mode))
+      ("Text" (derived-mode . text-mode))))))
+#+end_src
+
 ** Editing files with sudo
 
 To edit files with sudo using Emacs, append ~/sudo::~ before the file path and the file will be opened as sudo.
