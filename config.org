@@ -1,7 +1,7 @@
 #+TITLE: Zeromacs Literate Config
 #+STARTUP: fold
 #+PROPERTY: header-args:emacs-lisp :tangle yes
-#+LAST_UPDATED: [2026-09-03 Thu 18:04]
+#+LAST_UPDATED: [2026-09-04 Fri 00:10]
 
 * Introduction
 
@@ -151,8 +151,11 @@ We can enable relative line numbers by setting the =display-line-numbers-mode= v
 #+begin_src emacs-lisp
 (setopt display-line-numbers-type 'relative)
 (setopt display-line-numbers-grow-only t)
+(setopt display-line-numbers-width-start t)
 (column-number-mode)
 #+end_src
+
+=display-line-numbers-grow-only= only stops the line number column from shrinking, Emacs still sizes it from the numbers currently visible in the window. In a folded org file a collapsed heading can hide hundreds of lines, so a relative number can suddenly need four digits and the whole layout shifts right. =display-line-numbers-width-start= sizes the column from the total line count of the buffer when the mode is enabled, so the width is stable from the start.
 
 =global-display-line-numbers-mode= enables line numbers everywhere, including the terminal, file browser, help pages and everywhere else and that's not what we want so we will use hooks to enable the line numbers for only the certain modes. Hooks can be used to set or trigger something conditionally
 
@@ -975,7 +978,7 @@ Joined automatically on connecting.
   :custom
   (erc-autojoin-channels-alist
    '((Libera.Chat "#emacs" "#erc" "#linux" "#systemcrafters"
-                  "#freebsd" "#org-mode"))))
+                  "#freebsd" "#org-mode" "#technicalrenaissance"))))
 #+end_src
 
 ** Modal Editing
