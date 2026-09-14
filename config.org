@@ -1,7 +1,7 @@
 #+TITLE: Zeromacs Literate Config
 #+STARTUP: fold
 #+PROPERTY: header-args:emacs-lisp :tangle yes
-#+LAST_UPDATED: [2026-09-04 Fri 00:10]
+#+LAST_UPDATED: [2026-09-14 Mon 17:05]
 
 * Introduction
 
@@ -273,23 +273,35 @@ Font setting can be confusing in Emacs.
 
 The height is roughly =font size * 10=. Height 120 would be similar to height 12 in modern software.
 
+Only the =default= face should get an absolute height like =150=. The other two faces get a /float/ height, which Emacs treats as a multiplier of the =default= face instead of a fixed size. This matters for zooming: =C-x C-== (=text-scale-adjust=) works by temporarily remapping the =default= face in the current buffer. Any face that carries its own absolute height ignores that remapping, so if =fixed-pitch= is pinned to =150=, everything inheriting from it - Org source blocks, inline code, tables, verbatim text - refuses to zoom while the surrounding prose grows. Using =1.0= keeps those faces tied to =default= so they scale together.
+
 #+begin_src emacs-lisp
 (set-face-attribute 'default nil
 		    :family "Iosevka NF"
 		    :height 150
 		    :weight 'regular)
 
-;; Monospace font
+;; Monospace font, 1.0 means "same size as default" so it zooms along with it
 (set-face-attribute 'fixed-pitch nil
 		    :family "Iosevka NF"
-		    :height 150
+		    :height 1.0
 		    :weight 'regular)
 
 ;; Regular font
 (set-face-attribute 'variable-pitch nil
 		    :family "Fira Sans Book"
-		    :height 150
+		    :height 1.0
 		    :weight 'regular)
+#+end_src
+
+=C-x C-== only affects the current buffer. To change the size everywhere at once - every buffer, the modeline and the minibuffer included - use =C-x C-M-== and =C-x C-M--= (=global-text-scale-adjust=).
+
+** Give the text room to breathe
+
+Emacs packs lines together as tightly as the font allows, which reads as congested compared to most modern editors. =line-spacing= adds padding below every line. A float is a fraction of the line height, so =0.2= means 20% extra leading; a whole number would mean that many pixels instead.
+
+#+begin_src emacs-lisp
+(setq-default line-spacing 0.2)
 #+end_src
 
 ** Use system clipboard
@@ -974,11 +986,13 @@ Connect with the command below, never with plain =M-x erc=.
 Joined automatically on connecting.
 
 #+begin_src emacs-lisp :tangle yes
-(use-package erc-join
-  :custom
-  (erc-autojoin-channels-alist
-   '((Libera.Chat "#emacs" "#erc" "#linux" "#systemcrafters"
-                  "#freebsd" "#org-mode" "#technicalrenaissance"))))
+  (use-package erc-join
+    :custom
+    (erc-autojoin-channels-alist
+     '((Libera.Chat
+        "#emacs"
+        "#linux"
+        "#technicalrenaissance"))))
 #+end_src
 
 ** Modal Editing
@@ -1124,7 +1138,7 @@ Register dirvish and disable reuse session so multiple dirvish buffers are not c
   :defer t
   :config
   (setopt dired-listing-switches
-        "-l --almost-all --human-readable --group-directories-first --no-group")
+        "-l --human-readable --group-directories-first --no-group")
   ;; this command is useful when you want to close the window of `dirvish-side'
   ;; automatically when opening a file
   (put 'dired-find-alternate-file 'disabled nil))
@@ -1159,8 +1173,45 @@ Register dirvish and disable reuse session so multiple dirvish buffers are not c
     ("M-s" . dirvish-setup-menu)
     ("F" . dirvish-layout-toggle)
     ("?" . dirvish-dispatch)
-    ("i" . dirvish-quick-access)))
+    ("i" . dirvish-quick-access)
+    ("." . my/dired-toggle-hidden)))
 #+end_src
+
+*** Sorting hidden entries first
+
+=ls= decides the order, and it sorts using the locale's collation rules. Under a normal locale like =en_US.UTF-8= the leading dot is treated as punctuation and effectively ignored, which is why =.config= lands next to =config= instead of at the top. The =C= locale sorts by raw byte value instead, and =.= (46) comes before every digit and letter, so dotfiles float to the top.
+
+There is no =ls= switch for this, so the locale has to be set for the =ls= subprocess itself. Binding =process-environment= around =insert-directory= scopes the change to directory listings only, leaving grep, compile and every other subprocess on your normal locale.
+
+#+begin_src emacs-lisp :tangle yes
+(defun my/dired-sort-hidden-first (fn &rest args)
+  "Run FN with ARGS under the C locale so dotfiles sort first."
+  (let ((process-environment (cons "LC_COLLATE=C" process-environment)))
+    (apply fn args)))
+
+(advice-add 'insert-directory :around #'my/dired-sort-hidden-first)
+#+end_src
+
+This stacks with =--group-directories-first=, which is already in =dired-listing-switches=, so once hidden entries are revealed the order is hidden directories, visible directories, hidden files, visible files. Dropping =--group-directories-first= would instead give one flat list with every hidden entry first, directories and files mixed together.
+
+One trade-off comes with the =C= locale: it also sorts uppercase before lowercase, so =Makefile= now sorts above =afile= rather than between =afile= and =readme=. That is the same ordering a terminal =ls= gives under =LC_ALL=C=.
+
+*** Toggling hidden entries
+
+Hidden entries are off by default, which is why =dired-listing-switches= above carries no =--almost-all=. That switch is what reveals dotfiles (=--all= would also show =.= and =..=), so toggling visibility is just adding or removing it and re-reading the directory. =dired-actual-switches= is the buffer-local copy of the switches for the current listing, so this only affects the buffer you run it in, and a fresh buffer starts hidden again.
+
+#+begin_src emacs-lisp :tangle yes
+(defun my/dired-toggle-hidden ()
+  "Toggle display of hidden (dot) entries in the current Dired buffer."
+  (interactive)
+  (setq-local dired-actual-switches
+              (if (string-match-p "--almost-all" dired-actual-switches)
+                  (string-replace " --almost-all" "" dired-actual-switches)
+                (concat dired-actual-switches " --almost-all")))
+  (revert-buffer))
+#+end_src
+
+Bound to =.= in the dirvish keymap below, next to the other single-key navigation bindings. This shadows =dired-clean-directory=, which deletes numbered backup files and is rarely wanted.
 
 Set dirvish attributes
 
@@ -1370,9 +1421,11 @@ We will use elfeed for RSS feed
         "https://karthinks.com/index.xml"
         "https://systemcrafters.net/rss/news.xml"
         "https://release.gnome.org/atom.xml"
+        "https://fy.blackhats.net.au/rss.xml"
         "https://nixos.org/blog/announcements-rss.xml"
         "https://immich.app/blog/feed.xml"
         "https://blog.podman.io/feed"
+        "https://www.darktable.org/blog/index.xml"
     )))
 #+end_src
 
