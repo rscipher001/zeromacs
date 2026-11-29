@@ -200,7 +200,7 @@ The line highlight feature can be enabled everywhere with
 (global-hl-line-mode 1)
 #+end_src
 
-This will enable it everywhere including terminals like vterm which is annoying because it flickers. Use hooks to enable it for only for programming files and text files.
+This will enable it everywhere including terminals like ghostel which is annoying because it flickers. Use hooks to enable it for only for programming files and text files.
 
 #+begin_src emacs-lisp
 (use-package hl-line
@@ -897,12 +897,12 @@ Consult integration for searching and inserting snippets, used by the =SPC p s= 
   :defer t)
 #+end_src
 
-** Vterm
+** Ghostel
 
-Vterm is a fully featured terminal emulator for Emacs. It is used by the =SPC o t= keybind and the meow insert state setup below. It compiles a native module on the first run which requires =cmake= and =libtool= to be available on the system.
+Ghostel is a terminal emulator for Emacs built on libghostty-vt, the terminal core of Ghostty. It is used by the =SPC o t= keybind and the meow insert state setup below. Its native module is built by Nix along with the package, so nothing is compiled or downloaded on first use.
 
 #+begin_src emacs-lisp
-(use-package vterm
+(use-package ghostel
   :ensure t
   :defer t)
 #+end_src
@@ -1093,14 +1093,14 @@ Keyboard layout setup for qwerty
    '("<escape>" . ignore)))
 #+end_src
 
-Initialize meow. Set vterm and Custom mode to insert mode by default
+Initialize meow. Set ghostel and Custom mode to insert mode by default
 
 #+begin_src emacs-lisp
 (use-package meow
   :ensure t
   :config
   (meow-setup)
-  (add-to-list 'meow-mode-state-list '(vterm-mode . insert))
+  (add-to-list 'meow-mode-state-list '(ghostel-mode . insert))
   (add-to-list 'meow-mode-state-list '(Custom-mode . insert))
   (meow-global-mode 1)
   (meow-setup-indicator))
@@ -1555,7 +1555,7 @@ The first letter input, except x, c, h, m, g will be translated to C-c <key>.
   '("f p" . my/open-config)
   '("f y" . my/yank-buffer-path)
   '("o p" . dirvish-side)
-  '("o t" . vterm)
+  '("o t" . ghostel)
   '("o o" . (lambda ()
             (interactive)
             (find-file (concat org-directory "/Tasks.org"))))
@@ -1638,7 +1638,7 @@ Improvements made here:
       ("Magit" (name . "^magit"))
       ("Dired" (derived-mode . dired-mode))
       ("IRC" (or (derived-mode . erc-mode) (name . "^#")))
-      ("Terminals" (or (derived-mode . vterm-mode)
+      ("Terminals" (or (derived-mode . ghostel-mode)
                        (derived-mode . eshell-mode)
                        (derived-mode . shell-mode)))
       ("Help" (or (derived-mode . help-mode)
