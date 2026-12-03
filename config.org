@@ -277,13 +277,13 @@ Only the =default= face should get an absolute height like =150=. The other two 
 
 #+begin_src emacs-lisp
 (set-face-attribute 'default nil
-		    :family "Iosevka NF"
+		    :family "Iosevka"
 		    :height 150
 		    :weight 'regular)
 
 ;; Monospace font, 1.0 means "same size as default" so it zooms along with it
 (set-face-attribute 'fixed-pitch nil
-		    :family "Iosevka NF"
+		    :family "Iosevka"
 		    :height 1.0
 		    :weight 'regular)
 
@@ -632,11 +632,27 @@ Org mode only allows execution of elisp code by default, let's add other languag
  '((emacs-lisp . t)
    (C . t)
    (calc . t)
+   (haskell . t)
    (js . t)
    (python . t)
+   (rust . t)
    (shell . t)
    (sql . t)
    (sqlite . t)))
+#+end_src
+
+*** Rust and Haskell
+
+=ob-haskell= ships with Org and =ob-rust= comes from Nix, along with =haskell-mode=. The toolchains themselves are installed only on hosts with =host.features.languages.haskell= or =host.features.languages.rust= turned on. On other hosts the blocks still get syntax highlighting, but running one fails because the compiler is missing.
+
+- *Rust*: =ob-rust= runs each block with =rust-script=. A block without =fn main()= is wrapped in one, so plain statements work. =:flags= is passed to =rust-script= and =:args= to the program. Crates need a full program: put a =//! ```cargo= manifest at the top, followed by =fn main()=, otherwise the manifest ends up inside the wrapper and is ignored. Sessions are not supported.
+- *Haskell*: by default a block is loaded into a =ghci= session (=inf-haskell= from =haskell-mode=), so =:session= works. Add =:compile yes= to build it with =ghc= and run the binary instead, which needs a =main=.
+
+=C-c '= on a rust block opens =rust-ts-mode=. Org would otherwise look for =rust-mode=, which isn't installed.
+
+#+begin_src emacs-lisp :tangle yes
+(with-eval-after-load 'org-src
+  (add-to-list 'org-src-lang-modes '("rust" . rust-ts)))
 #+end_src
 
 ** Org Timers
